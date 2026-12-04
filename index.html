@@ -84,6 +84,11 @@
       <form id="form-admin" class="select-form">
         <label for="input-names" class="field-label">Lista de nomes</label>
         <textarea id="input-names" rows="8" placeholder="Ana&#10;Bruno&#10;Carla&#10;Diego"></textarea>
+
+        <label for="input-couples" class="field-label">Casais ou pares que não podem tirar um ao outro (opcional)</label>
+        <textarea id="input-couples" rows="3" placeholder="Ana - Bruno&#10;Carla - Diego"></textarea>
+        <p class="hint hint-tight">Um par por linha, com os dois nomes separados por hífen. Além disso, o sorteio nunca deixa duas pessoas tirarem uma à outra (sorteio cruzado) nem ninguém tirar o próprio nome.</p>
+
         <p id="admin-error" class="error hidden"></p>
         <div class="actions-row">
           <button type="submit" class="btn-primary">Sortear</button>
@@ -98,9 +103,13 @@
     <div class="card card-wide">
       <p class="eyebrow-free">Pronto</p>
       <h1>Sorteio realizado</h1>
-      <p class="lead">O sorteio foi feito e já está salvo. Nenhum par é exibido aqui — nem pra você. Quem abrir o link já consegue ver o resultado agora mesmo.</p>
+      <p class="lead">O sorteio foi feito e já está salvo. Nenhum par é exibido aqui — nem pra você. Agora mande este link pra família — é só com ele que dá pra ver o resultado:</p>
+      <div class="link-row">
+        <input id="admin-done-link" type="text" readonly>
+        <button id="btn-admin-copy-link" class="btn-primary" type="button">Copiar link</button>
+      </div>
       <div class="actions-row">
-        <button id="btn-admin-done-exit" class="btn-primary" type="button">Concluir</button>
+        <button id="btn-admin-done-exit" class="btn-ghost" type="button">Concluir</button>
       </div>
     </div>
   </section>

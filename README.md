@@ -1,32 +1,34 @@
 # Amigo Secreto da Família
 
-Site estático para o sorteio de amigo secreto. Um único link pra todo mundo: cada pessoa escolhe o próprio nome (ou o de quem for responsável) e vê só o seu resultado. Dá pra reabrir e trocar de nome quantas vezes quiser — sem travar.
+Site estático para o sorteio de amigo secreto. Cada organizador acessa o **mesmo endereço do site** (sem nada extra no final), faz o sorteio, e aí sim o site **gera automaticamente um link exclusivo** pra ele mandar pra sua família/grupo. Cada pessoa que recebe o link escolhe o próprio nome (ou o de quem for responsável) e vê só o seu resultado. Dá pra reabrir e trocar de nome quantas vezes quiser — sem travar.
 
 O sorteio é salvo num banco de dados gratuito (Firebase Realtime Database): quando o organizador sorteia, o resultado já aparece na hora pra quem abrir o link, em qualquer aparelho — sem precisar publicar nada de novo.
 
-## O link é a chave
+Como cada sorteio cria sua própria chave, **o mesmo site aceita vários organizadores independentes** ao mesmo tempo (ex.: um pra cada lado da família) — cada um com seu link, seus participantes e seu resultado, sem um ver o do outro.
 
-O site só funciona para quem tem o **link completo**, terminando em `#k=...`. Sem essa parte, a página não mostra nada — e mesmo tentando acessar o banco de dados diretamente, o próprio Firebase recusa (a regra de segurança exige essa chave). Então:
+## Como funciona o link
 
-- **Mande sempre o link completo**, com o `#k=...` no final, pra família.
-- Quem abrir só `https://seu-usuario.github.io/seu-repositorio/` (sem a chave) não vê nada.
+- Pra **criar um sorteio novo**: entre no endereço normal do site (sem nada depois da barra), clique em "Sou organizador", digite a senha e cadastre os nomes. Ao clicar em **Sortear**, o site mostra uma tela com o link pronto — é só copiar e mandar pra família.
+- Pra **participar** de um sorteio já feito: abra o link que o organizador mandou (termina em `#k=...`).
+- Quem abrir só `https://seu-usuario.github.io/seu-repositorio/`, sem ter feito nenhum sorteio ainda, só vê a mensagem de que não há sorteio aberto — e não existe nenhuma chave fixa escondida em lugar nenhum: cada chave só existe depois que alguém sorteia, e o próprio Firebase recusa qualquer tentativa de acessar uma chave inexistente ou adivinhada.
 
-**Importante:** a chave de acesso de verdade **não fica neste arquivo nem em nenhum arquivo deste repositório** — como este projeto é público no GitHub, qualquer coisa escrita aqui pode ser vista por qualquer pessoa. A chave foi te passada separadamente (na conversa onde este site foi criado). Guarde-a num lugar seu (bloco de notas, gerenciador de senhas) e monte o link assim:
+## Restrições do sorteio
 
-```
-https://SEU-USUARIO.github.io/SEU-REPOSITORIO/#k=SUA-CHAVE-DE-ACESSO
-```
+Além de garantir que ninguém tira o próprio nome, o sorteio automaticamente:
 
-(Troque `SEU-USUARIO` e `SEU-REPOSITORIO` pelo endereço real depois de publicar — veja a seção 2 — e `SUA-CHAVE-DE-ACESSO` pela chave que você recebeu.)
+- **Nunca deixa duas pessoas tirarem uma à outra** (se Fulano tira Beltrano, Beltrano não pode tirar Fulano de volta).
+- Permite cadastrar **casais ou pares que não podem se tirar** (campo opcional na tela de cadastro, um par por linha: `Nome 1 - Nome 2`).
+
+Se as restrições forem demais pro número de participantes, o site avisa e pede pra ajustar.
 
 ## 1. Já está configurado
 
 O projeto Firebase (`amigo-secreto-familia`) e o banco de dados já foram criados e configurados:
 
 - `firebase-config.js` já tem as chaves públicas do projeto (isso é normal e esperado para apps Firebase — essas chaves não são secretas).
-- As regras do banco de dados já exigem a chave de acesso secreta pra ler ou escrever (essa chave fica só nas regras do Firebase, nunca no código).
+- As regras do banco de dados permitem ler/gravar apenas dentro da chave específica de cada sorteio (cada chave é um texto aleatório grande, só existe depois que alguém sorteia, e ninguém consegue listar ou adivinhar as chaves de outros sorteios).
 
-Você só precisa publicar os arquivos no GitHub Pages (próximo passo). Se um dia quiser trocar a chave de acesso (por exemplo, se o link vazar), veja a seção "Trocar a chave de acesso" no fim deste arquivo.
+Você só precisa publicar os arquivos no GitHub Pages (próximo passo).
 
 ## 2. Publicar no GitHub Pages
 
@@ -41,7 +43,7 @@ git push -u origin main
 
 No GitHub: **Settings → Pages → Branch: main → pasta raiz (/)** e salve. Em alguns minutos o site fica em `https://SEU-USUARIO.github.io/SEU-REPOSITORIO/`.
 
-O link que você manda pra família é esse endereço **+ `#k=SUA-CHAVE-DE-ACESSO`** no final (veja "O link é a chave" acima).
+Esse é o endereço que qualquer organizador acessa pra **criar** um sorteio novo. O link pra mandar pra cada família é gerado automaticamente depois do sorteio (veja "Como funciona o link" acima).
 
 ## 3. Testar no seu computador
 
@@ -50,17 +52,17 @@ cd amigo-secreto
 python -m http.server 8099
 ```
 
-Abra `http://localhost:8099/#k=SUA-CHAVE-DE-ACESSO`. Faça um sorteio de teste e confira se, ao selecionar um nome, o resultado aparece.
+Abra `http://localhost:8099/`, clique em "Sou organizador" e faça um sorteio de teste pra conferir se o link é gerado e se, ao abri-lo e selecionar um nome, o resultado aparece.
 
 ## 4. Fazer o sorteio (como organizador)
 
-1. Abra o link completo (com `#k=...`).
+1. Abra o endereço normal do site.
 2. Clique em **"Sou organizador"**.
 3. Senha padrão: `familia2025` (veja abaixo como trocar).
-4. Cole a lista de nomes (um por linha, pelo menos 3, sem repetir) e clique em **Sortear**.
-5. Pronto — o resultado já fica disponível na hora pra quem abrir o link. A tela não mostra os pares, nem pra você.
-
-> Nota: durante o desenvolvimento foi feito um sorteio de teste (Ana, Bruno, Carla, Diego, Eva) pra validar que tudo funciona. Ele será **substituído automaticamente** assim que você fizer o sorteio de verdade.
+4. Cole a lista de nomes (um por linha, pelo menos 3, sem repetir).
+5. Se quiser, cadastre casais/pares que não podem se tirar (um por linha: `Nome 1 - Nome 2`).
+6. Clique em **Sortear**.
+7. Pronto — aparece o link pronto pra copiar e mandar pra família. A tela não mostra os pares, nem pra você.
 
 ## 5. Trocar a senha do organizador
 
@@ -72,13 +74,10 @@ await hashPassword("sua-nova-senha")
 
 Copie o texto gerado (64 caracteres) e cole no arquivo `script.js`, no lugar do valor de `ADMIN_PASSWORD_HASH`.
 
-## 6. Trocar a chave de acesso (opcional)
+## 6. Se um link vazar
 
-Se o link vazar ou você quiser uma chave nova:
-
-1. No [Firebase Console](https://console.firebase.google.com/project/amigo-secreto-familia-7f07a/database/amigo-secreto-familia-7f07a-default-rtdb/rules), troque a chave atual (nos dois lugares, em `.read` e `.write`) por uma nova, em **Regras**, e publique.
-2. Avise a família do novo link (com a nova chave depois do `#k=`).
+Como cada sorteio tem sua própria chave, não dá pra "revogar" só uma: a solução é refazer o sorteio (entrando pelo link antigo e clicando em Sortear de novo gera um novo resultado na mesma chave) ou, se preferir recomeçar do zero com link novo, acessar o site pelo endereço normal (sem `#k=...`) e criar um sorteio novo — ele vai gerar outra chave, sem ligação com a antiga.
 
 ## Observação sobre segurança
 
-Isso não é um sistema de login de verdade — é um link com uma "senha" embutida nele. Quem tiver o link completo acessa; quem não tiver, não acessa (o Firebase recusa no nível do banco de dados, não só na tela). A senha do organizador protege só a *tela* de cadastro de nomes, separadamente. Isso foi combinado como aceitável, já que o uso é entre família, por confiança.
+Isso não é um sistema de login de verdade — é um link com uma "senha" embutida nele. Quem tiver o link completo acessa; quem não tiver, não acessa (o Firebase recusa no nível do banco de dados qualquer leitura/escrita fora da chave exata do link, não é só uma proteção na tela). A senha do organizador protege só a *tela* de cadastro de nomes, separadamente. Isso foi combinado como aceitável, já que o uso é entre família, por confiança.

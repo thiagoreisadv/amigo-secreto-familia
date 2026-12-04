@@ -8,33 +8,49 @@ const ADMIN_PASSWORD_HASH =
 
 // ====================== ESTADO ======================
 let sorteioData = null; // { pares: { "Nome": "NomeSorteado", ... } }
-let dbRef = null;
 let dbDisponivel = false;
 
 // A chave de acesso fica na parte do link depois de "#k=" (nunca é enviada
 // para nenhum servidor, só o navegador de quem abre o link a conhece).
 // Sem ela, o site não tenta ler nem gravar nada no banco de dados — e o
-// próprio Firebase recusa qualquer tentativa com a chave errada.
+// próprio Firebase recusa qualquer tentativa sem uma chave válida.
+// Cada organizador cria a sua própria chave na hora de sortear pela primeira
+// vez, o que permite vários sorteios independentes no mesmo site.
 function obterChaveDeAcesso() {
   const hash = window.location.hash.replace(/^#/, "");
   const params = new URLSearchParams(hash);
   return params.get("k") || "";
 }
 
-const chaveDeAcesso = obterChaveDeAcesso();
+let chaveDeAcesso = obterChaveDeAcesso();
 
 try {
-  if (
-    chaveDeAcesso &&
+  dbDisponivel = !!(
     typeof firebase !== "undefined" &&
     firebase.apps &&
     firebase.apps.length
-  ) {
-    dbRef = firebase.database().ref("s/" + chaveDeAcesso + "/sorteio");
-    dbDisponivel = true;
-  }
+  );
 } catch (e) {
   dbDisponivel = false;
+}
+
+function obterRefSorteio(chave) {
+  return firebase.database().ref("s/" + chave + "/sorteio");
+}
+
+function gerarNovaChave() {
+  const bytes = new Uint8Array(12);
+  crypto.getRandomValues(bytes);
+  const alfabeto = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let chave = "";
+  for (let i = 0; i < bytes.length; i++) {
+    chave += alfabeto[bytes[i] % alfabeto.length];
+  }
+  return chave;
+}
+
+function linkCompleto(chave) {
+  return window.location.origin + window.location.pathname + "#k=" + chave;
 }
 
 // ====================== UTIL ======================
@@ -53,24 +69,66 @@ function showScreen(name) {
   });
 }
 
-function sortearDerangement(nomes) {
-  // Embaralha garantindo que ninguém tire o próprio nome.
+function sortearDerangement(nomes, paresProibidos) {
+  // Embaralha garantindo que: ninguém tire o próprio nome, ninguém tire e
+  // seja tirado pela mesma pessoa (sorteio cruzado) e nenhum par proibido
+  // (ex.: cônjuges) tire um ao outro.
+  const MAX_TENTATIVAS = 4000;
   let tentativa;
   let tentativas = 0;
-  do {
+  let valido = false;
+
+  while (!valido && tentativas < MAX_TENTATIVAS) {
     tentativa = [...nomes];
     for (let i = tentativa.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [tentativa[i], tentativa[j]] = [tentativa[j], tentativa[i]];
     }
     tentativas++;
-  } while (
-    tentativa.some((n, i) => n === nomes[i]) &&
-    tentativas < 500
-  );
+
+    const pares = {};
+    nomes.forEach((nome, i) => (pares[nome] = tentativa[i]));
+
+    valido = true;
+    for (const nome of nomes) {
+      const tirado = pares[nome];
+      if (tirado === nome) { valido = false; break; } // próprio nome
+      if (pares[tirado] === nome) { valido = false; break; } // sorteio cruzado
+      if (paresProibidos.has(nome + "|" + tirado)) { valido = false; break; } // par proibido
+    }
+  }
+
+  if (!valido) return null; // não foi possível respeitar todas as restrições
+
   const pares = {};
   nomes.forEach((nome, i) => (pares[nome] = tentativa[i]));
   return pares;
+}
+
+function parseParesProibidos(raw, nomesValidos) {
+  // Cada linha: "Nome 1 - Nome 2" (ou separado por vírgula). Guarda nos dois
+  // sentidos pra checagem ser simples.
+  const proibidos = new Set();
+  const avisos = [];
+  raw
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0)
+    .forEach((linha) => {
+      const partes = linha.split(/[-,]/).map((p) => p.trim()).filter(Boolean);
+      if (partes.length !== 2) {
+        avisos.push(`Linha ignorada (formato inválido): "${linha}"`);
+        return;
+      }
+      const [a, b] = partes;
+      if (!nomesValidos.includes(a) || !nomesValidos.includes(b)) {
+        avisos.push(`Linha ignorada (nome não cadastrado): "${linha}"`);
+        return;
+      }
+      proibidos.add(a + "|" + b);
+      proibidos.add(b + "|" + a);
+    });
+  return { proibidos, avisos };
 }
 
 function withTimeout(promise, ms) {
@@ -82,9 +140,9 @@ function withTimeout(promise, ms) {
 
 async function carregarDados() {
   sorteioData = null;
-  if (!dbDisponivel) return;
+  if (!dbDisponivel || !chaveDeAcesso) return;
   try {
-    const snap = await withTimeout(dbRef.once("value"), 8000);
+    const snap = await withTimeout(obterRefSorteio(chaveDeAcesso).once("value"), 8000);
     const val = snap.val();
     if (val && val.pares && Object.keys(val.pares).length) {
       sorteioData = val;
@@ -105,7 +163,7 @@ function popularSelect() {
 
   if (!chaveDeAcesso) {
     empty.textContent =
-      "Este link está incompleto. Peça ao organizador o link certo do sorteio.";
+      "Nenhum sorteio aberto por aqui ainda. Peça ao organizador o link do sorteio, ou clique em \"Sou organizador\" pra criar um novo.";
     empty.classList.remove("hidden");
     form.classList.add("hidden");
     return;
@@ -177,6 +235,7 @@ document.getElementById("form-admin-login").addEventListener("submit", async (e)
   const hash = await hashPassword(senha);
   if (hash === ADMIN_PASSWORD_HASH) {
     document.getElementById("input-names").value = "";
+    document.getElementById("input-couples").value = "";
     document.getElementById("admin-error").classList.add("hidden");
     showScreen("admin");
   } else {
@@ -198,13 +257,6 @@ document.getElementById("btn-admin-done-exit").addEventListener("click", async (
 document.getElementById("form-admin").addEventListener("submit", async (e) => {
   e.preventDefault();
   const errorEl = document.getElementById("admin-error");
-
-  if (!chaveDeAcesso) {
-    errorEl.textContent =
-      "Este link está incompleto. Abra a página pelo link completo do sorteio (com #k=... no final) antes de sortear.";
-    errorEl.classList.remove("hidden");
-    return;
-  }
 
   if (!dbDisponivel) {
     errorEl.textContent =
@@ -230,6 +282,14 @@ document.getElementById("form-admin").addEventListener("submit", async (e) => {
     errorEl.classList.remove("hidden");
     return;
   }
+
+  const rawCouples = document.getElementById("input-couples").value;
+  const { proibidos, avisos } = parseParesProibidos(rawCouples, nomes);
+  if (avisos.length) {
+    errorEl.textContent = avisos.join(" ");
+    errorEl.classList.remove("hidden");
+    return;
+  }
   errorEl.classList.add("hidden");
 
   const submitBtn = e.target.querySelector('button[type="submit"]');
@@ -237,10 +297,26 @@ document.getElementById("form-admin").addEventListener("submit", async (e) => {
   submitBtn.textContent = "Sorteando...";
 
   try {
-    const pares = sortearDerangement(nomes);
+    const pares = sortearDerangement(nomes, proibidos);
+    if (!pares) {
+      errorEl.textContent =
+        "Não foi possível sortear respeitando todas as restrições de casais. Tente remover alguma restrição ou cadastre mais participantes.";
+      errorEl.classList.remove("hidden");
+      return;
+    }
+
+    // Cada organizador tem sua própria chave: se ainda não existir uma
+    // (primeiro sorteio deste evento), cria uma nova agora.
+    const chave = chaveDeAcesso || gerarNovaChave();
+
     const novoSorteio = { pares, criadoEm: new Date().toISOString() };
-    await withTimeout(dbRef.set(novoSorteio), 8000);
+    await withTimeout(obterRefSorteio(chave).set(novoSorteio), 8000);
+
+    chaveDeAcesso = chave;
+    window.location.hash = "k=" + chave;
     sorteioData = novoSorteio;
+
+    document.getElementById("admin-done-link").value = linkCompleto(chave);
     showScreen("admin-done");
   } catch (err) {
     errorEl.textContent =
@@ -250,6 +326,20 @@ document.getElementById("form-admin").addEventListener("submit", async (e) => {
     submitBtn.disabled = false;
     submitBtn.textContent = "Sortear";
   }
+});
+
+document.getElementById("btn-admin-copy-link").addEventListener("click", async () => {
+  const input = document.getElementById("admin-done-link");
+  const btn = document.getElementById("btn-admin-copy-link");
+  try {
+    await navigator.clipboard.writeText(input.value);
+  } catch (e) {
+    input.select();
+    document.execCommand("copy");
+  }
+  const textoOriginal = btn.textContent;
+  btn.textContent = "Copiado!";
+  setTimeout(() => (btn.textContent = textoOriginal), 1800);
 });
 
 // ====================== INICIALIZAÇÃO ======================
