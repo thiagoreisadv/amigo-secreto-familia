@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Amigo Secreto da Família</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+</head>
+<body>
+
+<div class="scene">
+  <div class="glow glow-a"></div>
+  <div class="glow glow-b"></div>
+</div>
+
+<header class="topbar">
+  <span class="brand">Amigo&nbsp;Secreto</span>
+  <button id="btn-open-admin" class="link-btn" type="button">Sou organizador</button>
+</header>
+
+<main id="app" class="app">
+
+  <!-- Tela: escolher quem é você -->
+  <section class="screen is-active" data-screen="select" aria-live="polite">
+    <div class="card">
+      <p class="eyebrow-free">Antes de começar</p>
+      <h1>Quem está vendo agora?</h1>
+      <p class="lead">Escolha seu nome (ou o de quem você representa) pra descobrir quem você tirou.</p>
+
+      <div id="select-empty" class="hint hidden">
+        O sorteio ainda não foi feito. Peça ao organizador pra cadastrar os nomes e sortear.
+      </div>
+
+      <div id="select-loading" class="hint">Carregando sorteio...</div>
+
+      <form id="form-select" class="select-form hidden">
+        <label for="input-name" class="field-label">Seu nome</label>
+        <select id="input-name" required>
+          <option value="" disabled selected>Selecione...</option>
+        </select>
+        <button type="submit" class="btn-primary">Ver meu amigo secreto</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Tela: revelação -->
+  <section class="screen" data-screen="reveal">
+    <div class="card card-reveal">
+      <p class="eyebrow-free" id="reveal-who"></p>
+      <h1>Você tirou</h1>
+      <p class="reveal-name" id="reveal-name">—</p>
+      <p class="lead reveal-tip">Guarde segredo até a troca de presentes 🤫</p>
+      <button id="btn-back" class="btn-ghost" type="button">Ver outro nome</button>
+    </div>
+  </section>
+
+  <!-- Tela: login do organizador -->
+  <section class="screen" data-screen="admin-login">
+    <div class="card">
+      <p class="eyebrow-free">Área do organizador</p>
+      <h1>Senha de acesso</h1>
+      <p class="lead">Só quem organiza entra aqui. Mesmo o organizador não vê os pares depois do sorteio.</p>
+      <form id="form-admin-login" class="select-form">
+        <label for="input-password" class="field-label">Senha</label>
+        <input id="input-password" type="password" autocomplete="current-password" required>
+        <p id="admin-login-error" class="error hidden">Senha incorreta.</p>
+        <button type="submit" class="btn-primary">Entrar</button>
+      </form>
+      <button id="btn-admin-cancel" class="btn-ghost btn-ghost-small" type="button">Voltar</button>
+    </div>
+  </section>
+
+  <!-- Tela: cadastro e sorteio -->
+  <section class="screen" data-screen="admin">
+    <div class="card card-wide">
+      <p class="eyebrow-free">Área do organizador</p>
+      <h1>Participantes</h1>
+      <p class="lead">Um nome por linha. Ao sortear, o resultado é salvo e esta tela não mostra quem tirou quem — nem pra você.</p>
+      <form id="form-admin" class="select-form">
+        <label for="input-names" class="field-label">Lista de nomes</label>
+        <textarea id="input-names" rows="8" placeholder="Ana&#10;Bruno&#10;Carla&#10;Diego"></textarea>
+        <p id="admin-error" class="error hidden"></p>
+        <div class="actions-row">
+          <button type="submit" class="btn-primary">Sortear</button>
+          <button id="btn-admin-logout" class="btn-ghost" type="button">Sair</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- Tela: sorteio concluído -->
+  <section class="screen" data-screen="admin-done">
+    <div class="card card-wide">
+      <p class="eyebrow-free">Pronto</p>
+      <h1>Sorteio realizado</h1>
+      <p class="lead">O sorteio foi feito e já está salvo. Nenhum par é exibido aqui — nem pra você. Quem abrir o link já consegue ver o resultado agora mesmo.</p>
+      <div class="actions-row">
+        <button id="btn-admin-done-exit" class="btn-primary" type="button">Concluir</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">feito em família, com carinho</footer>
+
+<script src="firebase-config.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
