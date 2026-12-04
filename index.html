@@ -85,9 +85,10 @@
         <label for="input-names" class="field-label">Lista de nomes</label>
         <textarea id="input-names" rows="8" placeholder="Ana&#10;Bruno&#10;Carla&#10;Diego"></textarea>
 
-        <label for="input-couples" class="field-label">Casais ou pares que não podem tirar um ao outro (opcional)</label>
-        <textarea id="input-couples" rows="3" placeholder="Ana - Bruno&#10;Carla - Diego"></textarea>
-        <p class="hint hint-tight">Um par por linha, com os dois nomes separados por hífen. Além disso, o sorteio nunca deixa duas pessoas tirarem uma à outra (sorteio cruzado) nem ninguém tirar o próprio nome.</p>
+        <label class="field-label">Grupos que não podem se tirar entre si (opcional)</label>
+        <div id="couples-list" class="couples-list"></div>
+        <button id="btn-add-couple" type="button" class="btn-ghost btn-ghost-small">+ Novo grupo</button>
+        <p class="hint hint-tight">Crie um grupo por família (ex.: esposo, esposa e filho) e adicione quantos nomes quiser nele — cadastre os nomes acima primeiro. Ninguém dentro do mesmo grupo tira outra pessoa do grupo. Além disso, o sorteio nunca deixa duas pessoas tirarem uma à outra (sorteio cruzado) nem ninguém tirar o próprio nome.</p>
 
         <p id="admin-error" class="error hidden"></p>
         <div class="actions-row">

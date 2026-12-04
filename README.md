@@ -17,7 +17,7 @@ Como cada sorteio cria sua própria chave, **o mesmo site aceita vários organiz
 Além de garantir que ninguém tira o próprio nome, o sorteio automaticamente:
 
 - **Nunca deixa duas pessoas tirarem uma à outra** (se Fulano tira Beltrano, Beltrano não pode tirar Fulano de volta).
-- Permite cadastrar **casais ou pares que não podem se tirar** (campo opcional na tela de cadastro, um par por linha: `Nome 1 - Nome 2`).
+- Permite criar **grupos de pessoas que não podem se tirar entre si** (campo opcional na tela de cadastro). Cada grupo pode ter quantos nomes quiser — por exemplo, esposo, esposa e filho no mesmo grupo — e ninguém ali tira outra pessoa do mesmo grupo. Os nomes são escolhidos numa listinha (preenchida a partir da lista de nomes), sem precisar digitar de novo.
 
 Se as restrições forem demais pro número de participantes, o site avisa e pede pra ajustar.
 
@@ -60,7 +60,7 @@ Abra `http://localhost:8099/`, clique em "Sou organizador" e faça um sorteio de
 2. Clique em **"Sou organizador"**.
 3. Senha padrão: `familia2025` (veja abaixo como trocar).
 4. Cole a lista de nomes (um por linha, pelo menos 3, sem repetir).
-5. Se quiser, cadastre casais/pares que não podem se tirar (um por linha: `Nome 1 - Nome 2`).
+5. Se quiser, clique em "+ Novo grupo" e escolha, na listinha, os nomes que não podem se tirar entre si (ex.: esposo, esposa e filho no mesmo grupo).
 6. Clique em **Sortear**.
 7. Pronto — aparece o link pronto pra copiar e mandar pra família. A tela não mostra os pares, nem pra você.
 

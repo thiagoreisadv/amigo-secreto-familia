@@ -105,31 +105,130 @@ function sortearDerangement(nomes, paresProibidos) {
   return pares;
 }
 
-function parseParesProibidos(raw, nomesValidos) {
-  // Cada linha: "Nome 1 - Nome 2" (ou separado por vírgula). Guarda nos dois
-  // sentidos pra checagem ser simples.
-  const proibidos = new Set();
-  const avisos = [];
-  raw
-    .split("\n")
-    .map((l) => l.trim())
-    .filter((l) => l.length > 0)
-    .forEach((linha) => {
-      const partes = linha.split(/[-,]/).map((p) => p.trim()).filter(Boolean);
-      if (partes.length !== 2) {
-        avisos.push(`Linha ignorada (formato inválido): "${linha}"`);
-        return;
-      }
-      const [a, b] = partes;
-      if (!nomesValidos.includes(a) || !nomesValidos.includes(b)) {
-        avisos.push(`Linha ignorada (nome não cadastrado): "${linha}"`);
-        return;
-      }
-      proibidos.add(a + "|" + b);
-      proibidos.add(b + "|" + a);
-    });
-  return { proibidos, avisos };
+// ====================== GRUPOS (pares proibidos) ======================
+// Em vez de digitar os nomes de novo, o organizador cria grupos (ex.: uma
+// família) e vai adicionando quantos nomes quiser em cada um, escolhidos de
+// uma listinha preenchida automaticamente com os nomes já cadastrados.
+// Ninguém dentro de um grupo tira outra pessoa do mesmo grupo.
+
+function nomesDaLista() {
+  return document
+    .getElementById("input-names")
+    .value.split("\n")
+    .map((n) => n.trim())
+    .filter((n) => n.length > 0);
 }
+
+function nomesNoGrupo(grupoEl) {
+  return Array.from(grupoEl.querySelectorAll(".chip")).map((c) => c.dataset.nome);
+}
+
+function atualizarSelectDoGrupo(grupoEl) {
+  const usados = nomesNoGrupo(grupoEl);
+  const select = grupoEl.querySelector("select");
+  const disponiveis = nomesDaLista().filter((n) => !usados.includes(n));
+
+  select.innerHTML = "";
+  const optVazia = document.createElement("option");
+  optVazia.value = "";
+  optVazia.textContent = disponiveis.length ? "Adicionar nome..." : "Nenhum nome disponível";
+  select.appendChild(optVazia);
+  disponiveis.forEach((nome) => {
+    const opt = document.createElement("option");
+    opt.value = nome;
+    opt.textContent = nome;
+    select.appendChild(opt);
+  });
+}
+
+function adicionarChipNoGrupo(grupoEl, nome) {
+  const chip = document.createElement("span");
+  chip.className = "chip";
+  chip.dataset.nome = nome;
+
+  const texto = document.createTextNode(nome);
+  const remover = document.createElement("button");
+  remover.type = "button";
+  remover.className = "chip-remove";
+  remover.textContent = "×";
+  remover.setAttribute("aria-label", "Remover " + nome + " do grupo");
+  remover.addEventListener("click", () => {
+    chip.remove();
+    atualizarSelectDoGrupo(grupoEl);
+  });
+
+  chip.appendChild(texto);
+  chip.appendChild(remover);
+  grupoEl.querySelector(".couple-group-chips").appendChild(chip);
+}
+
+function criarGrupo() {
+  const grupo = document.createElement("div");
+  grupo.className = "couple-group";
+
+  const chips = document.createElement("div");
+  chips.className = "couple-group-chips";
+
+  const addRow = document.createElement("div");
+  addRow.className = "couple-group-add";
+
+  const select = document.createElement("select");
+  select.addEventListener("change", () => {
+    if (!select.value) return;
+    adicionarChipNoGrupo(grupo, select.value);
+    atualizarSelectDoGrupo(grupo);
+  });
+
+  const removerGrupo = document.createElement("button");
+  removerGrupo.type = "button";
+  removerGrupo.className = "couple-remove-group";
+  removerGrupo.textContent = "Remover grupo";
+  removerGrupo.addEventListener("click", () => grupo.remove());
+
+  addRow.appendChild(select);
+  addRow.appendChild(removerGrupo);
+  grupo.appendChild(chips);
+  grupo.appendChild(addRow);
+  document.getElementById("couples-list").appendChild(grupo);
+
+  atualizarSelectDoGrupo(grupo);
+}
+
+function atualizarSelectsDeCasais() {
+  // Quando a lista de nomes muda: remove dos grupos quem não está mais
+  // cadastrado e atualiza as opções disponíveis em cada select.
+  const nomesValidos = nomesDaLista();
+  document.querySelectorAll("#couples-list .couple-group").forEach((grupo) => {
+    grupo.querySelectorAll(".chip").forEach((chip) => {
+      if (!nomesValidos.includes(chip.dataset.nome)) chip.remove();
+    });
+    atualizarSelectDoGrupo(grupo);
+  });
+}
+
+function limparCasais() {
+  document.getElementById("couples-list").innerHTML = "";
+}
+
+function obterParesProibidos() {
+  const proibidos = new Set();
+  document.querySelectorAll("#couples-list .couple-group").forEach((grupo) => {
+    const nomes = nomesNoGrupo(grupo);
+    for (let i = 0; i < nomes.length; i++) {
+      for (let j = i + 1; j < nomes.length; j++) {
+        proibidos.add(nomes[i] + "|" + nomes[j]);
+        proibidos.add(nomes[j] + "|" + nomes[i]);
+      }
+    }
+  });
+  return { proibidos, avisos: [] };
+}
+
+document.getElementById("btn-add-couple").addEventListener("click", () => {
+  criarGrupo();
+});
+
+document.getElementById("input-names").addEventListener("input", atualizarSelectsDeCasais);
 
 function withTimeout(promise, ms) {
   return Promise.race([
@@ -235,7 +334,7 @@ document.getElementById("form-admin-login").addEventListener("submit", async (e)
   const hash = await hashPassword(senha);
   if (hash === ADMIN_PASSWORD_HASH) {
     document.getElementById("input-names").value = "";
-    document.getElementById("input-couples").value = "";
+    limparCasais();
     document.getElementById("admin-error").classList.add("hidden");
     showScreen("admin");
   } else {
@@ -283,8 +382,7 @@ document.getElementById("form-admin").addEventListener("submit", async (e) => {
     return;
   }
 
-  const rawCouples = document.getElementById("input-couples").value;
-  const { proibidos, avisos } = parseParesProibidos(rawCouples, nomes);
+  const { proibidos, avisos } = obterParesProibidos();
   if (avisos.length) {
     errorEl.textContent = avisos.join(" ");
     errorEl.classList.remove("hidden");
