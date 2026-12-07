@@ -8,7 +8,7 @@ Como cada sorteio cria sua própria chave, **o mesmo site aceita vários organiz
 
 ## Como funciona o link
 
-- Pra **criar um sorteio novo**: entre no endereço normal do site (sem nada depois da barra), clique em "Sou organizador", digite a senha e cadastre os nomes. Ao clicar em **Sortear**, o site mostra uma tela com o link pronto — é só copiar e mandar pra família.
+- Pra **criar um sorteio novo**: entre no endereço normal do site (sem nada depois da barra) e clique em "Sou organizador". Como ainda não existe senha pra esse link, o site pede pra você **criar uma senha de organizador** na hora (veja "Senha do organizador" abaixo). Depois é só cadastrar os nomes. Ao clicar em **Sortear**, o site mostra uma tela com o link pronto — é só copiar e mandar pra família.
 - Pra **participar** de um sorteio já feito: abra o link que o organizador mandou (termina em `#k=...`).
 - Quem abrir só `https://seu-usuario.github.io/seu-repositorio/`, sem ter feito nenhum sorteio ainda, só vê a mensagem de que não há sorteio aberto — e não existe nenhuma chave fixa escondida em lugar nenhum: cada chave só existe depois que alguém sorteia, e o próprio Firebase recusa qualquer tentativa de acessar uma chave inexistente ou adivinhada.
 
@@ -58,26 +58,24 @@ Abra `http://localhost:8099/`, clique em "Sou organizador" e faça um sorteio de
 
 1. Abra o endereço normal do site.
 2. Clique em **"Sou organizador"**.
-3. Senha padrão: `familia2025` (veja abaixo como trocar).
+3. Se for a primeira vez nesse link, crie uma senha (e confirme). Se já existe senha cadastrada, é só digitar ela pra entrar.
 4. Cole a lista de nomes (um por linha, pelo menos 3, sem repetir).
 5. Se quiser, clique em "+ Novo grupo" e escolha, na listinha, os nomes que não podem se tirar entre si (ex.: esposo, esposa e filho no mesmo grupo).
 6. Clique em **Sortear**.
 7. Pronto — aparece o link pronto pra copiar e mandar pra família. A tela não mostra os pares, nem pra você.
 
-## 5. Trocar a senha do organizador
+## 5. Senha do organizador
 
-Abra `index.html` no navegador, aperte **F12 → Console**, e rode:
+Cada link/sorteio tem sua própria senha, criada pelo próprio organizador na primeira vez que acessa aquele link — não existe mais uma senha única fixa pra todo mundo. A senha fica guardada só como hash (texto embaralhado, irreversível) dentro do Firebase, no mesmo lugar do sorteio daquele link; nunca em texto puro e nunca no código do site.
 
-```js
-await hashPassword("sua-nova-senha")
-```
-
-Copie o texto gerado (64 caracteres) e cole no arquivo `script.js`, no lugar do valor de `ADMIN_PASSWORD_HASH`.
+- **Usar depois**: guarde a senha em algum lugar seu (gerenciador de senhas, bloco de notas) — é com ela que você entra de novo mais tarde pra conferir ou refazer aquele sorteio.
+- **Esqueceu a senha**: não tem como recuperar (ela não é salva em lugar nenhum legível). A única saída é apagar o cadastro (próxima seção) e criar um sorteio novo, com link novo.
+- **Apagar o cadastro de organizador**: dentro da área do organizador (depois de logado), tem um link "Apagar cadastro de organizador" no rodapé da tela. Isso apaga a senha **e** todo o sorteio feito naquele link — ele para de funcionar pra sempre. Use só se tiver certeza.
 
 ## 6. Se um link vazar
 
-Como cada sorteio tem sua própria chave, não dá pra "revogar" só uma: a solução é refazer o sorteio (entrando pelo link antigo e clicando em Sortear de novo gera um novo resultado na mesma chave) ou, se preferir recomeçar do zero com link novo, acessar o site pelo endereço normal (sem `#k=...`) e criar um sorteio novo — ele vai gerar outra chave, sem ligação com a antiga.
+Troque a senha: apague o cadastro de organizador daquele link (seção acima) e crie um sorteio novo — ele vai gerar uma chave nova, sem ligação com a antiga, e você manda o link novo pra família.
 
 ## Observação sobre segurança
 
-Isso não é um sistema de login de verdade — é um link com uma "senha" embutida nele. Quem tiver o link completo acessa; quem não tiver, não acessa (o Firebase recusa no nível do banco de dados qualquer leitura/escrita fora da chave exata do link, não é só uma proteção na tela). A senha do organizador protege só a *tela* de cadastro de nomes, separadamente. Isso foi combinado como aceitável, já que o uso é entre família, por confiança.
+O link com a chave (`#k=...`) já funciona como uma camada de proteção: só quem tem o link completo consegue acessar os dados daquele sorteio no banco (o Firebase recusa no nível do banco de dados qualquer tentativa fora da chave exata, não é só uma proteção na tela). Além disso, a área de organizador tem sua própria senha por link, criada por quem organiza — isso impede que alguém que só tem o link da família (pra ver seu amigo secreto) também consiga entrar como organizador e refazer o sorteio. Isso foi combinado como aceitável, já que o uso é entre família, por confiança — não é um sistema de login de verdade com recuperação de senha, múltiplos fatores, etc.

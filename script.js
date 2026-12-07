@@ -1,14 +1,7 @@
-// ====================== CONFIGURAÇÃO ======================
-// Senha padrão do organizador: "familia2025"
-// Para trocar a senha, abra esta página, aperte F12 → Console, rode:
-//   await hashPassword("sua-nova-senha")
-// Copie o texto gerado e cole no lugar do valor abaixo.
-const ADMIN_PASSWORD_HASH =
-  "de52549176f4fd70eba83dee74855b310e1ac653d712562c4a0fe51200b8dff1";
-
 // ====================== ESTADO ======================
 let sorteioData = null; // { pares: { "Nome": "NomeSorteado", ... } }
 let dbDisponivel = false;
+let avisoExclusaoOrganizador = false;
 
 // A chave de acesso fica na parte do link depois de "#k=" (nunca é enviada
 // para nenhum servidor, só o navegador de quem abre o link a conhece).
@@ -61,7 +54,6 @@ async function hashPassword(text) {
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
 }
-window.hashPassword = hashPassword; // utilitário exposto para gerar nova senha no console
 
 function showScreen(name) {
   document.querySelectorAll(".screen").forEach((el) => {
@@ -261,8 +253,10 @@ function popularSelect() {
   select.innerHTML = '<option value="" disabled selected>Selecione...</option>';
 
   if (!chaveDeAcesso) {
-    empty.textContent =
-      "Nenhum sorteio aberto por aqui ainda. Peça ao organizador o link do sorteio, ou clique em \"Sou organizador\" pra criar um novo.";
+    empty.textContent = avisoExclusaoOrganizador
+      ? "Cadastro de organizador apagado. Esse link não funciona mais — clique em \"Sou organizador\" pra criar um sorteio novo."
+      : "Nenhum sorteio aberto por aqui ainda. Peça ao organizador o link do sorteio, ou clique em \"Sou organizador\" pra criar um novo.";
+    avisoExclusaoOrganizador = false;
     empty.classList.remove("hidden");
     form.classList.add("hidden");
     return;
@@ -317,32 +311,172 @@ document.getElementById("btn-back").addEventListener("click", async () => {
 });
 
 // ====================== EVENTOS: organizador ======================
+// Cada link (chave) tem sua própria senha de organizador, guardada só como
+// hash no banco de dados (nunca em texto puro). Na primeira vez que alguém
+// clica em "Sou organizador" num link sem senha ainda, o site pede pra criar
+// uma; depois disso, pede login com essa senha.
+
+async function mostrarTelaDeAcessoOrganizador() {
+  if (!dbDisponivel) {
+    document.getElementById("admin-register-error").textContent =
+      "O banco de dados não está configurado. Veja o README.md (firebase-config.js).";
+    document.getElementById("admin-register-error").classList.remove("hidden");
+    showScreen("admin-register");
+    return;
+  }
+
+  let temSenha = false;
+  if (chaveDeAcesso) {
+    try {
+      const snap = await withTimeout(
+        firebase.database().ref("s/" + chaveDeAcesso + "/senha").once("value"),
+        8000
+      );
+      temSenha = !!snap.val();
+    } catch (e) {
+      temSenha = false;
+    }
+  }
+
+  if (temSenha) {
+    document.getElementById("input-password").value = "";
+    document.getElementById("admin-login-error").classList.add("hidden");
+    showScreen("admin-login");
+  } else {
+    document.getElementById("input-register-password").value = "";
+    document.getElementById("input-register-password-confirm").value = "";
+    document.getElementById("admin-register-error").classList.add("hidden");
+    showScreen("admin-register");
+  }
+}
 
 document.getElementById("btn-open-admin").addEventListener("click", () => {
-  document.getElementById("input-password").value = "";
-  document.getElementById("admin-login-error").classList.add("hidden");
-  showScreen("admin-login");
+  mostrarTelaDeAcessoOrganizador();
 });
 
 document.getElementById("btn-admin-cancel").addEventListener("click", () => {
   showScreen("select");
 });
 
+document.getElementById("btn-admin-register-cancel").addEventListener("click", () => {
+  showScreen("select");
+});
+
 document.getElementById("form-admin-login").addEventListener("submit", async (e) => {
   e.preventDefault();
+  const errorEl = document.getElementById("admin-login-error");
   const senha = document.getElementById("input-password").value;
-  const hash = await hashPassword(senha);
-  if (hash === ADMIN_PASSWORD_HASH) {
+  const submitBtn = e.target.querySelector('button[type="submit"]');
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Entrando...";
+
+  try {
+    const hash = await hashPassword(senha);
+    const snap = await withTimeout(
+      firebase.database().ref("s/" + chaveDeAcesso + "/senha").once("value"),
+      8000
+    );
+    const hashSalvo = snap.val();
+    if (hashSalvo && hash === hashSalvo) {
+      document.getElementById("input-names").value = "";
+      limparCasais();
+      document.getElementById("admin-error").classList.add("hidden");
+      document.getElementById("admin-delete-confirm").classList.add("hidden");
+      showScreen("admin");
+    } else {
+      errorEl.textContent = "Senha incorreta.";
+      errorEl.classList.remove("hidden");
+    }
+  } catch (err) {
+    errorEl.textContent = "Não foi possível verificar a senha. Confira sua conexão.";
+    errorEl.classList.remove("hidden");
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Entrar";
+  }
+});
+
+document.getElementById("form-admin-register").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const errorEl = document.getElementById("admin-register-error");
+  const senha = document.getElementById("input-register-password").value;
+  const confirmar = document.getElementById("input-register-password-confirm").value;
+
+  if (senha.length < 4) {
+    errorEl.textContent = "Use uma senha com pelo menos 4 caracteres.";
+    errorEl.classList.remove("hidden");
+    return;
+  }
+  if (senha !== confirmar) {
+    errorEl.textContent = "As senhas não coincidem.";
+    errorEl.classList.remove("hidden");
+    return;
+  }
+  if (!dbDisponivel) {
+    errorEl.textContent =
+      "O banco de dados não está configurado. Veja o README.md (firebase-config.js).";
+    errorEl.classList.remove("hidden");
+    return;
+  }
+  errorEl.classList.add("hidden");
+
+  const submitBtn = e.target.querySelector('button[type="submit"]');
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Cadastrando...";
+
+  try {
+    const chave = chaveDeAcesso || gerarNovaChave();
+    const hash = await hashPassword(senha);
+    await withTimeout(
+      firebase.database().ref("s/" + chave + "/senha").set(hash),
+      8000
+    );
+    chaveDeAcesso = chave;
+    window.location.hash = "k=" + chave;
     document.getElementById("input-names").value = "";
     limparCasais();
     document.getElementById("admin-error").classList.add("hidden");
+    document.getElementById("admin-delete-confirm").classList.add("hidden");
     showScreen("admin");
-  } else {
-    document.getElementById("admin-login-error").classList.remove("hidden");
+  } catch (err) {
+    errorEl.textContent =
+      "Não foi possível cadastrar. Confira sua conexão e a configuração do Firebase.";
+    errorEl.classList.remove("hidden");
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Cadastrar e continuar";
   }
 });
 
 document.getElementById("btn-admin-logout").addEventListener("click", () => {
+  showScreen("select");
+});
+
+document.getElementById("btn-admin-delete").addEventListener("click", () => {
+  document.getElementById("admin-delete-confirm").classList.remove("hidden");
+});
+
+document.getElementById("btn-admin-delete-cancel").addEventListener("click", () => {
+  document.getElementById("admin-delete-confirm").classList.add("hidden");
+});
+
+document.getElementById("btn-admin-delete-confirm").addEventListener("click", async () => {
+  const btn = document.getElementById("btn-admin-delete-confirm");
+  btn.disabled = true;
+  btn.textContent = "Apagando...";
+  try {
+    await withTimeout(firebase.database().ref("s/" + chaveDeAcesso).remove(), 8000);
+  } catch (e) {
+    // Mesmo se der erro de conexão, segue em frente pra não travar o organizador na tela.
+  }
+  chaveDeAcesso = "";
+  window.location.hash = "";
+  avisoExclusaoOrganizador = true;
+  document.getElementById("admin-delete-confirm").classList.add("hidden");
+  btn.disabled = false;
+  btn.textContent = "Sim, apagar tudo";
+  await carregarDados();
+  popularSelect();
   showScreen("select");
 });
 

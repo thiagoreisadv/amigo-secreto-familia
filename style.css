@@ -295,6 +295,43 @@ h1 {
   border-color: var(--danger);
 }
 
+.danger-zone {
+  margin-top: 1.8rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--glass-border);
+}
+
+.link-btn-danger {
+  background: none;
+  border: none;
+  color: var(--danger);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+  padding: 0.3rem 0;
+  opacity: 0.85;
+  transition: opacity 0.2s ease;
+}
+
+.link-btn-danger:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+
+#admin-delete-confirm {
+  margin-top: 0.8rem;
+}
+
+.btn-danger {
+  background: transparent;
+  border: 1px solid var(--danger);
+  color: var(--danger);
+}
+
+.btn-danger:hover {
+  background: rgba(226, 132, 122, 0.12);
+}
+
 .hidden { display: none !important; }
 
 /* ---------- Forms ---------- */

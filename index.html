@@ -59,12 +59,12 @@
     </div>
   </section>
 
-  <!-- Tela: login do organizador -->
+  <!-- Tela: login do organizador (já existe senha cadastrada pra este link) -->
   <section class="screen" data-screen="admin-login">
     <div class="card">
       <p class="eyebrow-free">Área do organizador</p>
       <h1>Senha de acesso</h1>
-      <p class="lead">Só quem organiza entra aqui. Mesmo o organizador não vê os pares depois do sorteio.</p>
+      <p class="lead">Digite a senha que você cadastrou pra este sorteio. Mesmo o organizador não vê os pares depois do sorteio.</p>
       <form id="form-admin-login" class="select-form">
         <label for="input-password" class="field-label">Senha</label>
         <input id="input-password" type="password" autocomplete="current-password" required>
@@ -72,6 +72,24 @@
         <button type="submit" class="btn-primary">Entrar</button>
       </form>
       <button id="btn-admin-cancel" class="btn-ghost btn-ghost-small" type="button">Voltar</button>
+    </div>
+  </section>
+
+  <!-- Tela: cadastro de senha do organizador (primeira vez neste link) -->
+  <section class="screen" data-screen="admin-register">
+    <div class="card">
+      <p class="eyebrow-free">Área do organizador</p>
+      <h1>Criar senha de organizador</h1>
+      <p class="lead">Ainda não existe uma senha pra este sorteio. Crie uma agora — é com ela que você vai entrar de novo mais tarde, quando quiser (e também vai poder apagar esse cadastro, se precisar).</p>
+      <form id="form-admin-register" class="select-form">
+        <label for="input-register-password" class="field-label">Nova senha</label>
+        <input id="input-register-password" type="password" autocomplete="new-password" required>
+        <label for="input-register-password-confirm" class="field-label">Confirmar senha</label>
+        <input id="input-register-password-confirm" type="password" autocomplete="new-password" required>
+        <p id="admin-register-error" class="error hidden"></p>
+        <button type="submit" class="btn-primary">Cadastrar e continuar</button>
+      </form>
+      <button id="btn-admin-register-cancel" class="btn-ghost btn-ghost-small" type="button">Voltar</button>
     </div>
   </section>
 
@@ -96,6 +114,17 @@
           <button id="btn-admin-logout" class="btn-ghost" type="button">Sair</button>
         </div>
       </form>
+
+      <div class="danger-zone">
+        <button id="btn-admin-delete" type="button" class="link-btn-danger">Apagar cadastro de organizador</button>
+        <div id="admin-delete-confirm" class="hidden">
+          <p class="hint hint-tight">Isso apaga sua senha de organizador e todo o sorteio feito neste link — quem tiver esse link vai parar de conseguir acessá-lo. Não tem como desfazer.</p>
+          <div class="actions-row">
+            <button id="btn-admin-delete-confirm" type="button" class="btn-danger">Sim, apagar tudo</button>
+            <button id="btn-admin-delete-cancel" type="button" class="btn-ghost">Cancelar</button>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
