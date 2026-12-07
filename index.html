@@ -28,18 +28,20 @@
   <!-- Tela: escolher quem é você -->
   <section class="screen is-active" data-screen="select" aria-live="polite">
     <div class="card">
-      <p class="eyebrow-free">Antes de começar</p>
+      <p class="eyebrow-free">🎁 Boas-vindas ao Amigo Secreto!</p>
       <h1>Quem está vendo agora?</h1>
-      <p class="lead">Escolha seu nome (ou o de quem você representa) pra descobrir quem você tirou.</p>
+      <p class="lead">Um clique e pronto: descubra quem você tirou.</p>
 
       <div id="select-empty" class="hint hidden">
         O sorteio ainda não foi feito. Peça ao organizador pra cadastrar os nomes e sortear.
       </div>
 
-      <div id="select-loading" class="hint">Carregando sorteio...</div>
+      <div id="select-loading" class="hint hint-loading">
+        <span class="spinner" aria-hidden="true"></span> Carregando sorteio...
+      </div>
 
       <form id="form-select" class="select-form hidden">
-        <label for="input-name" class="field-label">Seu nome</label>
+        <label for="input-name" class="field-label">Escolha o nome que é seu — ou de quem você representa</label>
         <select id="input-name" required>
           <option value="" disabled selected>Selecione...</option>
         </select>
@@ -98,15 +100,19 @@
     <div class="card card-wide">
       <p class="eyebrow-free">Área do organizador</p>
       <h1>Participantes</h1>
-      <p class="lead">Um nome por linha. Ao sortear, o resultado é salvo e esta tela não mostra quem tirou quem — nem pra você.</p>
+      <p class="lead">Um nome por linha. O sorteio nunca deixa ninguém tirar o próprio nome ou tirar quem também o tirou de volta — e esta tela não mostra os pares, nem pra você.</p>
       <form id="form-admin" class="select-form">
         <label for="input-names" class="field-label">Lista de nomes</label>
         <textarea id="input-names" rows="8" placeholder="Ana&#10;Bruno&#10;Carla&#10;Diego"></textarea>
 
-        <label class="field-label">Grupos que não podem se tirar entre si (opcional)</label>
-        <div id="couples-list" class="couples-list"></div>
-        <button id="btn-add-couple" type="button" class="btn-ghost btn-ghost-small">+ Novo grupo</button>
-        <p class="hint hint-tight">Crie um grupo por família (ex.: esposo, esposa e filho) e adicione quantos nomes quiser nele — cadastre os nomes acima primeiro. Ninguém dentro do mesmo grupo tira outra pessoa do grupo. Além disso, o sorteio nunca deixa duas pessoas tirarem uma à outra (sorteio cruzado) nem ninguém tirar o próprio nome.</p>
+        <details class="groups-details">
+          <summary>Restringir quem não pode se tirar (opcional)</summary>
+          <div class="groups-details-body">
+            <div id="couples-list" class="couples-list"></div>
+            <button id="btn-add-couple" type="button" class="btn-ghost btn-ghost-small">+ Novo grupo</button>
+            <p class="hint hint-tight">Crie um grupo por família (ex.: esposo, esposa e filho) com os nomes já cadastrados acima. Ninguém dentro do grupo tira outra pessoa dele.</p>
+          </div>
+        </details>
 
         <p id="admin-error" class="error hidden"></p>
         <div class="actions-row">
